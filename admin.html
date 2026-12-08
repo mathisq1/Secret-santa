@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Secret Santa · Admin</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  main { position: relative; z-index: 2; max-width: 1100px; margin: 0 auto; padding: 100px 24px 80px; }
+  h1 { font-size: clamp(32px, 4vw, 56px); margin: 0 0 4px; line-height: 1.1; }
+  .lead { color: #cfe8db; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--white); color: var(--ink); border-radius: 24px; padding: 22px; box-shadow: 0 10px 30px rgba(0,30,15,.25); }
+  .card h2 { margin: 0 0 12px; font-size: 20px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  input, textarea { width: 100%; border: 2px solid #d9d2c0; border-radius: 12px; padding: 10px 12px; color: var(--ink); background: #fff; }
+  textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .count { font-weight: 700; color: var(--green); }
+  .err { color: var(--red); font-weight: 600; min-height: 22px; margin: 12px 0 0; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #f4efe3; border-radius: 16px; padding: 10px 12px; }
+  .list .who { flex: 1; min-width: 140px; font-weight: 700; }
+  .list .who small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .list .sent { color: var(--green); font-size: 13px; font-weight: 700; }
+  .pairs { margin-top: 14px; font-size: 14px; color: var(--ink); }
+  .pairs li { background: #fff; }
+
+  /* ---- the show ---- */
+  .show { position: fixed; inset: 0; z-index: 20; background: var(--night); background-image: radial-gradient(#0b4a37 3px, transparent 3.5px); background-size: 64px 64px; overflow: hidden; }
+  .show h2 { position: absolute; top: 9vh; left: 0; right: 0; text-align: center; font-size: clamp(30px, 4.4vw, 74px); margin: 0; z-index: 3; text-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .show .sub { position: absolute; top: calc(9vh + clamp(44px, 6vw, 96px)); left: 0; right: 0; text-align: center; color: #cfe8db; font-size: clamp(16px, 1.6vw, 26px); z-index: 3; }
+  .moon { position: absolute; width: 20vh; height: 20vh; border-radius: 50%; background: #efe8d4; right: 5vw; top: 5vh; opacity: .9; }
+  .sack { position: absolute; left: 50%; bottom: 6vh; height: 46vh; transform: translateX(-50%); transform-origin: 50% 100%; z-index: 4; }
+  .tag { position: absolute; z-index: 5; background: var(--white); color: var(--ink); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; font-size: clamp(14px, 1.4vw, 24px); white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+  .env { position: absolute; z-index: 6; background: var(--white); border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.3); color: var(--ink); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 6%; font-weight: 700; font-size: clamp(12px, 1.05vw, 18px); line-height: 1.15; text-align: center; overflow: hidden; }
+  .env::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 48%; background: linear-gradient(to bottom right, transparent 49.5%, #e6dcc6 50%) left / 50% 100% no-repeat, linear-gradient(to bottom left, transparent 49.5%, #e6dcc6 50%) right / 50% 100% no-repeat; }
+  .env::after { content: ""; position: absolute; width: 18%; aspect-ratio: 1; border-radius: 50%; background: var(--red); top: 30%; left: 41%; box-shadow: inset 0 0 0 4px #c2000c; }
+  .env span { position: absolute; z-index: 1; left: 4px; right: 4px; bottom: 9%; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+  .env small { display: block; font-weight: 400; font-size: .75em; color: var(--muted); }
+  .showbar { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); display: flex; gap: 12px; z-index: 8; }
+  .qrmodal { position: fixed; inset: 0; z-index: 50; background: rgba(4,40,30,.92); display: grid; place-items: center; }
+  .qrbox { background: var(--white); color: var(--ink); border-radius: 26px; padding: 26px; text-align: center; width: min(92vw, 520px); }
+  .qrbox canvas { width: 100%; height: auto; image-rendering: pixelated; }
+  .qrbox h3 { margin: 0 0 4px; font-size: 26px; }
+  .qrbox p { margin: 0 0 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>🎅 Secret Santa</h1>
+  <p class="lead">Mode administrateur · préparez le tirage, lancez-le en musique, puis envoyez à chacun son lien secret.</p>
+  <div class="grid">
+    <section class="card" aria-labelledby="h-part">
+      <h2 id="h-part">Participants</h2>
+      <label for="names">Un nom par ligne</label>
+      <textarea id="names" placeholder="Margaux&#10;Mathis&#10;Agnès&#10;…"></textarea>
+      <p class="hint"><span class="count" id="count">0 participant</span> · 3 minimum</p>
+      <label for="excl">Exclusions (facultatif)</label>
+      <textarea id="excl" style="min-height:90px" placeholder="Marie - Paul&#10;Jean-Pierre / Sophie&#10;(ces deux personnes ne se tireront pas l'une l'autre)"></textarea>
+    </section>
+    <section class="card" aria-labelledby="h-set">
+      <h2 id="h-set">Réglages</h2>
+      <label for="event">Nom de l'événement</label>
+      <input id="event" value="Secret Santa 2026">
+      <div class="row2">
+        <div><label for="budget">Budget</label><input id="budget" placeholder="ex. 20 €"></div>
+        <div><label for="date">Échange des cadeaux</label><input id="date" placeholder="ex. 19/12"></div>
+      </div>
+      <label for="msg">Petit mot (facultatif)</label>
+      <input id="msg" placeholder="ex. Cadeau fait main bienvenu !">
+      <p class="err" id="err" role="alert"></p>
+      <div class="actions">
+        <button class="btn red" id="go" type="button">🎁 Lancer le tirage</button>
+      </div>
+      <p class="hint">Astuce : projetez cette page et passez en plein écran (F11) avant de lancer.</p>
+    </section>
+  </div>
+
+  <section class="card hidden" id="results" style="margin-top:22px" aria-labelledby="h-res">
+    <h2 id="h-res">Liens secrets</h2>
+    <p class="hint" style="margin-top:-6px">Chaque lien ne montre que la personne à gâter. Envoyez-le par Teams ou par mail, ou affichez le QR code pour qu'on le scanne sur place.</p>
+    <div class="actions" style="margin:12px 0 16px">
+      <button class="btn small gold" id="copyall" type="button">Copier tous les messages</button>
+      <button class="btn small" id="replay" type="button">Revoir l'animation</button>
+      <button class="btn small" id="showpairs" type="button">Voir les paires (spoiler)</button>
+      <button class="btn small" id="reset" type="button" style="color:var(--red)">Nouveau tirage</button>
+    </div>
+    <ul class="list" id="links"></ul>
+    <ul class="list pairs hidden" id="pairs"></ul>
+  </section>
+</main>
+
+<div class="show hidden" id="show" aria-live="polite"></div>
+<div class="qrmodal hidden" id="qrmodal" role="dialog" aria-modal="true" aria-labelledby="qrname"></div>
+
+<script src="/lib/qrcode.js"></script>
+<script src="/common.js"></script>
+<script>
+snow(30); garland(); Sound.init();
+const $ = id => document.getElementById(id);
+const fields = ['names', 'excl', 'event', 'budget', 'date', 'msg'];
+const saved = JSON.parse(localStorage.getItem('ss-admin') || '{}');
+fields.forEach(f => { if (saved[f] !== undefined) $(f).value = saved[f]; $(f).addEventListener('input', save); });
+function save() { const o = {}; fields.forEach(f => o[f] = $(f).value); o.draw = state.draw; localStorage.setItem('ss-admin', JSON.stringify(o)); count(); }
+const state = { draw: saved.draw || null };
+const parseNames = () => [...new Set($('names').value.split('\n').map(s => s.trim()).filter(Boolean))];
+const parseExcl = () => $('excl').value.split('\n').map(l => l.split(/\s+[-–]\s+|\s*[,;/]\s*|\s+(?:et|and)\s+/i).map(s => s.trim()).filter(Boolean)).filter(p => p.length === 2);
+function count() { const n = parseNames().length; $('count').textContent = n + (n > 1 ? ' participants' : ' participant'); }
+count(); if (state.draw) showResults();
+
+$('go').onclick = () => {
+  const names = parseNames(), excl = parseExcl(); $('err').textContent = '';
+  if (names.length < 3) return $('err').textContent = 'Il faut au moins 3 participants.';
+  const unknown = excl.flat().filter(n => !names.includes(n));
+  if (unknown.length) return $('err').textContent = 'Exclusion avec un nom inconnu : ' + unknown[0];
+  if (state.draw && !confirm('Un tirage existe déjà. Le remplacer ? Les anciens liens ne seront plus valables.')) return;
+  const pairs = draw(names, excl);
+  if (!pairs) return $('err').textContent = 'Impossible de respecter toutes les exclusions. Retirez-en une.';
+  const meta = { e: $('event').value.trim() || 'Secret Santa', b: $('budget').value.trim(), d: $('date').value.trim(), m: $('msg').value.trim(), id: Date.now().toString(36) };
+  state.draw = { meta, pairs: pairs.map(p => ({ ...p, link: encodeLink({ v: 1, ...meta, g: p.giver, r: p.receiver }) })) };
+  save(); runShow();
+};
+
+// ---------------- the animated draw ----------------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function runShow() {
+  const show = $('show'); show.textContent = ''; show.classList.remove('hidden');
+  try { await document.documentElement.requestFullscreen(); } catch {}
+  Sound.play(); Sound.duck(.45);
+  const pairs = state.draw.pairs, W = innerWidth, H = innerHeight;
+  show.append(el('div', 'moon'));
+  const title = el('h2', '', state.draw.meta.e); const sub = el('p', 'sub', 'Tous les noms vont dans la hotte…');
+  const sack = img('/img/sack.webp', '', 'sack');
+  show.append(title, sub, sack);
+  // 1. name tags pop around the screen
+  const tags = pairs.map((p, i) => {
+    const t = el('div', 'tag', p.giver); show.append(t);
+    const a = (i / pairs.length) * Math.PI * 2 - Math.PI / 2, rx = W * .36, ry = H * .22;
+    t.style.left = (W / 2 + rx * Math.cos(a)) + 'px'; t.style.top = (H * .5 + ry * Math.sin(a)) + 'px'; t.style.translate = '-50% -50%';
+    t.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 450, delay: i * 90, easing: 'ease-out', fill: 'backwards' });
+    return t;
+  });
+  await sleep(600 + pairs.length * 90 + 600);
+  // 2. they fly into the sack, the drum roll starts
+  Sound.fx('drumroll', .9); Sound.duck(.15);
+  const sr = sack.getBoundingClientRect(), tx = sr.left + sr.width / 2, ty = sr.top + sr.height * .25;
+  tags.forEach((t, i) => {
+    const r = t.getBoundingClientRect(), dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
+    t.animate([{ transform: 'translate(0,0) scale(1) rotate(0)' }, { transform: `translate(${dx * .5}px, ${dy * .5 - 160}px) scale(.8) rotate(${i % 2 ? 20 : -20}deg)`, offset: .5 }, { transform: `translate(${dx}px, ${dy}px) scale(.2) rotate(0)`, opacity: 0 }],
+      { duration: 900, delay: i * 120, easing: 'ease-in', fill: 'forwards' });
+  });
+  await sleep(900 + pairs.length * 120);
+  sub.textContent = 'Le Père Noël mélange…';
+  sack.animate([{ transform: 'translateX(-50%) rotate(0)' }, { transform: 'translateX(-50%) rotate(-7deg) scale(1.03)' }, { transform: 'translateX(-50%) rotate(7deg) scale(.98)' }, { transform: 'translateX(-50%) rotate(0)' }], { duration: 260, iterations: 9 });
+  await sleep(2400);
+  // 3. pop! sealed envelopes fly out, one per person
+  tags.forEach(t => t.remove());
+  Sound.fx('chime', 1); confetti(3000, 200); Sound.duck(.45);
+  sack.animate([{ transform: 'translateX(-50%) scale(1.15, .85)' }, { transform: 'translateX(-50%) scale(.95, 1.08)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 500, easing: 'ease-out' });
+  title.textContent = 'Le tirage est fait !'; sub.textContent = 'Chacun a son enveloppe scellée. Chut, c’est secret 🤫';
+  const cols = Math.min(pairs.length, Math.max(3, Math.ceil(Math.sqrt(pairs.length * 1.8)))), rows = Math.ceil(pairs.length / cols);
+  const ew = Math.min(W * .9 / (cols * 1.25), 210), gapx = ew * 1.25, eh = ew * .78, gapy = Math.min(eh * 1.2, (H * .58) / Math.max(1, rows));
+  const top0 = H * .32, left0 = W / 2 - ((cols - 1) * gapx) / 2;
+  pairs.forEach((p, i) => {
+    const e = el('div', 'env', [el('span', '', [el('small', '', 'Pour'), p.giver])]); show.append(e);
+    const c = i % cols, r = Math.floor(i / cols), x = left0 + c * gapx - ew / 2, y = top0 + r * gapy;
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = ew + 'px'; e.style.height = Math.min(eh, gapy * .9) + 'px';
+    e.animate([{ transform: `translate(${tx - x - ew / 2}px, ${ty - y}px) scale(.2) rotate(-30deg)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translate(0,0) scale(1) rotate(0)' }],
+      { duration: 900, delay: i * 110, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+  });
+  sack.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-50%) translateY(30%)' }], { duration: 800, delay: 600, fill: 'forwards' });
+  await sleep(900 + pairs.length * 110);
+  const bar = el('div', 'showbar');
+  const b1 = el('button', 'btn gold', 'Voir les liens secrets'); b1.type = 'button'; b1.onclick = closeShow;
+  bar.append(b1); show.append(bar); b1.focus();
+}
+function closeShow() { $('show').classList.add('hidden'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); showResults(); $('results').scrollIntoView({ behavior: 'smooth' }); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('qrmodal').classList.contains('hidden')) $('qrmodal').classList.add('hidden'); else if (!$('show').classList.contains('hidden')) closeShow(); } });
+
+// ---------------- links ----------------
+function message(p) {
+  const m = state.draw.meta;
+  return `🎅 ${m.e} — ${p.giver}, voici ton lien secret pour découvrir à qui tu offres un cadeau : ${p.link}\nNe le partage avec personne 🤫` + (m.b ? `\nBudget : ${m.b}` : '') + (m.d ? ` · Échange : ${m.d}` : '');
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  if (btn) { const o = btn.textContent; btn.textContent = 'Copié ✓'; setTimeout(() => btn.textContent = o, 1600); }
+}
+function showResults() {
+  $('results').classList.remove('hidden');
+  const ul = $('links'); ul.textContent = '';
+  state.draw.pairs.forEach(p => {
+    const b1 = el('button', 'btn small gold', 'Copier le message'); b1.type = 'button'; b1.onclick = () => copy(message(p), b1);
+    const b2 = el('button', 'btn small', 'Lien seul'); b2.type = 'button'; b2.onclick = () => copy(p.link, b2);
+    const b3 = el('button', 'btn small', 'QR code'); b3.type = 'button'; b3.onclick = () => qr(p);
+    ul.append(el('li', '', [el('div', 'who', [p.giver, el('small', '', 'reçoit son lien personnel')]), b1, b2, b3]));
+  });
+  const pl = $('pairs'); pl.textContent = ''; pl.classList.add('hidden');
+  state.draw.pairs.forEach(p => pl.append(el('li', '', `${p.giver}  →  ${p.receiver}`)));
+}
+$('copyall').onclick = e => copy(state.draw.pairs.map(message).join('\n\n'), e.target);
+$('replay').onclick = runShow;
+$('showpairs').onclick = () => { const pl = $('pairs'); if (pl.classList.contains('hidden') && !confirm('Afficher toutes les paires ? Évitez de le faire sur l’écran projeté !')) return; pl.classList.toggle('hidden'); };
+$('reset').onclick = () => { if (!confirm('Effacer le tirage actuel ? Les liens déjà envoyés ne correspondront plus à rien de nouveau.')) return; state.draw = null; save(); $('results').classList.add('hidden'); };
+function qr(p) {
+  const q = qrcode(0, 'M'); q.addData(p.link); q.make();
+  const n = q.getModuleCount(), m = 2, px = 8, c = document.createElement('canvas'); c.width = c.height = px * (n + m * 2);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0b3d27';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * px, (y + m) * px, px, px);
+  c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR code du lien de ' + p.giver);
+  const close = el('button', 'btn red', 'Fermer'); close.type = 'button'; close.onclick = () => $('qrmodal').classList.add('hidden');
+  const box = el('div', 'qrbox', [Object.assign(el('h3', '', p.giver), { id: 'qrname' }), el('p', '', 'Scanne pour découvrir ton Secret Santa'), c, close]);
+  $('qrmodal').textContent = ''; $('qrmodal').append(box); $('qrmodal').classList.remove('hidden'); close.focus();
+}
+</script>
+</body>
+</html>

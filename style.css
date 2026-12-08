@@ -1,0 +1,44 @@
+@font-face { font-family: Poppins; font-weight: 400; font-display: swap; src: url(/fonts/poppins-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(/fonts/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url(/fonts/poppins-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 800; font-display: swap; src: url(/fonts/poppins-latin-800-normal.woff2) format("woff2"); }
+
+:root {
+  --green: #007643; --dgreen: #005430; --night: #08342a;
+  --red: #e1000e; --dred: #aa0a14; --cream: #ebe4d4; --white: #fffdf7;
+  --gold: #f2b233; --ink: #1f2a24; --muted: #5d6b63;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: Poppins, system-ui, sans-serif; color: var(--white);
+  background-color: var(--green);
+  background-image: radial-gradient(var(--dgreen) 3px, transparent 3.5px);
+  background-size: 64px 64px;
+}
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.btn { border: 0; border-radius: 999px; padding: 12px 22px; min-height: 48px; font-weight: 700; background: var(--cream); color: var(--dgreen); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.btn.red { background: var(--red); color: #fff; }
+.btn.gold { background: var(--gold); color: #3a2600; }
+.btn.ghost { background: transparent; color: var(--white); box-shadow: inset 0 0 0 2px var(--cream); }
+.btn.small { min-height: 40px; padding: 8px 16px; font-size: 14px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate3d(var(--dx, 20px), 110vh, 0); } }
+.garland { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 1; }
+.garland img { height: 90px; margin-top: -12px; transform-origin: 50% 0; animation: swing 2.6s ease-in-out infinite alternate; }
+.garland img:nth-child(2n) { animation-delay: -1.3s; height: 78px; }
+@keyframes swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; } }
+
+.soundbtn { position: fixed; right: 14px; bottom: 14px; z-index: 30; width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(4,40,30,.8); color: #fff; font-size: 22px; box-shadow: 0 0 0 2px var(--cream); }
+canvas.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#007643">
+<title>Ton Secret Santa 🎁</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  main { position: relative; z-index: 2; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 100px 20px 60px; text-align: center; }
+  .lang { position: fixed; top: 12px; right: 12px; z-index: 5; display: flex; background: var(--dgreen); border-radius: 999px; padding: 3px; }
+  .lang button { border: 0; background: transparent; color: #cfe8db; font-weight: 700; font-size: 13px; padding: 8px 12px; border-radius: 999px; min-width: 44px; min-height: 36px; }
+  .lang button[aria-pressed="true"] { background: var(--cream); color: var(--dgreen); }
+  .event { display: inline-block; background: var(--red); color: #fff; font-weight: 700; border-radius: 999px; padding: 6px 16px; font-size: 14px; margin-bottom: 14px; }
+  h1 { font-size: clamp(26px, 7vw, 44px); margin: 0 0 6px; line-height: 1.15; }
+  .sub { color: #cfe8db; margin: 0 0 26px; font-size: 17px; }
+  .giftbtn { border: 0; background: transparent; padding: 0; position: relative; width: min(64vw, 280px); aspect-ratio: 1; }
+  .giftbtn:focus-visible { outline: 4px solid var(--gold); outline-offset: 10px; border-radius: 24px; }
+  .box { position: absolute; left: 8%; right: 8%; bottom: 0; height: 58%; background: var(--red); border-radius: 10px; box-shadow: inset 0 -12px 0 rgba(0,0,0,.12); }
+  .box::before { content: ""; position: absolute; left: 42%; width: 16%; top: 0; bottom: 0; background: var(--gold); }
+  .lid { position: absolute; left: 2%; right: 2%; top: 30%; height: 16%; background: #ff2a35; border-radius: 10px; box-shadow: inset 0 -8px 0 rgba(0,0,0,.12); transform-origin: 20% 100%; }
+  .lid::before { content: ""; position: absolute; left: 42%; width: 16%; top: 0; bottom: 0; background: var(--gold); }
+  .bow { position: absolute; left: 50%; top: -58%; width: 60%; height: 70%; transform: translateX(-50%); }
+  .bow::before, .bow::after { content: ""; position: absolute; top: 10%; width: 46%; height: 80%; border: 12px solid var(--gold); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+  .bow::before { left: 0; transform: rotate(-24deg); } .bow::after { right: 0; transform: rotate(24deg); }
+  .glow { position: absolute; left: 50%; top: 45%; width: 10%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff6cf, rgba(242,178,51,.7) 40%, transparent 70%); transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  .wiggle { animation: shake .5s ease-in-out infinite; }
+  .tap { margin-top: 22px; font-weight: 700; font-size: 18px; animation: pop 1.2s ease-in-out infinite alternate; }
+  .reveal { display: flex; flex-direction: column; align-items: center; }
+  .card { background: var(--white); color: var(--ink); border-radius: 28px; padding: 26px 24px 24px; width: min(92vw, 460px); box-shadow: 0 16px 40px rgba(0,30,15,.35); position: relative; }
+  .card .santa { position: absolute; width: 110px; left: -26px; top: -70px; transform: rotate(-10deg); }
+  .card p { margin: 0; }
+  .label { color: var(--muted); font-size: 16px; }
+  .name { font-size: clamp(34px, 10vw, 56px); font-weight: 800; color: var(--red); line-height: 1.1; margin: 8px 0 16px !important; word-break: break-word; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: #eef6f1; color: var(--dgreen); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; }
+  .note { margin-top: 14px !important; font-size: 14px; color: var(--muted); }
+  .secret { margin-top: 18px; font-weight: 700; color: #ffe8a8; }
+  .bad { background: var(--white); color: var(--ink); border-radius: 24px; padding: 24px; max-width: 420px; }
+</style>
+</head>
+<body>
+<div class="lang" role="group" aria-label="Langue / Language">
+  <button type="button" data-l="fr" aria-pressed="true">FR</button><button type="button" data-l="en" aria-pressed="false">EN</button>
+</div>
+<main id="app" aria-live="polite"></main>
+<script src="/common.js"></script>
+<script>
+snow(28); garland(7); Sound.init();
+const T = {
+  fr: { hi: n => `Ho ho ho, ${n} !`, sub: 'Ton Secret Santa t’attend dans ce paquet.', tap: 'Touche le cadeau pour l’ouvrir', label: 'Tu offres un cadeau à', budget: 'Budget', date: 'Échange', secret: 'Chut… garde le secret 🤫', bad: 'Ce lien n’est pas valide. Demande ton lien personnel à l’organisateur.', open: 'Ouvrir le cadeau' },
+  en: { hi: n => `Ho ho ho, ${n}!`, sub: 'Your Secret Santa is waiting in this present.', tap: 'Tap the present to open it', label: 'You are giving a present to', budget: 'Budget', date: 'Gift exchange', secret: 'Shh… keep it a secret 🤫', bad: 'This link is not valid. Ask the organiser for your personal link.', open: 'Open the present' },
+};
+let lang = localStorage.getItem('ss-lang') || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+const data = decodeLink(location.hash);
+const app = document.getElementById('app');
+let opened = false;
+const openedKey = data ? 'ss-open-' + (data.id || '') + '-' + data.g : '';
+document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('ss-lang', lang); render(); });
+
+function render() {
+  const t = T[lang]; document.documentElement.lang = lang;
+  document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+  app.textContent = '';
+  if (!data || !data.g || !data.r) { app.append(el('div', 'bad', t.bad)); return; }
+  if (opened || localStorage.getItem(openedKey)) return revealView(false);
+  const btn = el('button', 'giftbtn'); btn.type = 'button'; btn.setAttribute('aria-label', t.open);
+  const box = el('div', 'box'), lid = el('div', 'lid', [el('div', 'bow')]), glow = el('div', 'glow');
+  btn.append(glow, box, lid);
+  btn.onclick = () => openGift(btn, lid, glow);
+  app.append(el('span', 'event', data.e || 'Secret Santa'), el('h1', '', t.hi(data.g)), el('p', 'sub', t.sub), btn, el('p', 'tap', t.tap));
+}
+
+async function openGift(btn, lid, glow) {
+  if (btn.disabled) return; btn.disabled = true;
+  Sound.play(); Sound.fx('drumroll', .8);
+  btn.classList.add('wiggle'); document.querySelector('.tap').textContent = '…';
+  await new Promise(r => setTimeout(r, 2600));
+  btn.classList.remove('wiggle');
+  lid.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(-40%, -160%) rotate(-38deg)', opacity: 1, offset: .7 }, { transform: 'translate(-70%, -220%) rotate(-60deg)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  glow.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(14)', opacity: 1 }], { duration: 700, easing: 'ease-out', fill: 'forwards' });
+  Sound.fx('chime', 1); confetti(3800, 180);
+  await new Promise(r => setTimeout(r, 650));
+  opened = true; try { localStorage.setItem(openedKey, '1'); } catch {}
+  revealView(true);
+}
+
+function revealView(animate) {
+  const t = T[lang]; app.textContent = '';
+  const name = el('p', 'name', animate ? '' : data.r);
+  const chips = el('div', 'chips');
+  if (data.b) chips.append(el('span', 'chip', `${t.budget} : ${data.b}`));
+  if (data.d) chips.append(el('span', 'chip', `${t.date} : ${data.d}`));
+  const card = el('div', 'card', [img('/img/santa.webp', '', 'santa'), el('p', 'label', t.label), name, chips]);
+  if (data.m) card.append(el('p', 'note', data.m));
+  const wrap = el('div', 'reveal', [el('span', 'event', data.e || 'Secret Santa'), card, el('p', 'secret', t.secret)]);
+  app.append(wrap);
+  if (animate) {
+    card.animate([{ transform: 'scale(.3) rotate(-6deg)', opacity: 0 }, { transform: 'scale(1.06) rotate(1deg)', opacity: 1, offset: .7 }, { transform: 'scale(1) rotate(0)' }], { duration: 700, easing: 'ease-out' });
+    let i = 0; const s = data.r; const iv = setInterval(() => { name.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(iv); }, 70);
+  }
+}
+render();
+</script>
+</body>
+</html>
